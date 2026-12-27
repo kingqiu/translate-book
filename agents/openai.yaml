@@ -1,0 +1,4 @@
+interface:
+  display_name: "整书翻译"
+  short_description: "按文体和作者风格试译、翻译与审校书籍，支持局部修订及多格式导出"
+  default_prompt: "请用 $translate-book 分析这本书的文体和作者风格，先给出代表性试译。"

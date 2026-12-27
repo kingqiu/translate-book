@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$title$</title>
+    <style>
+        /* ============================================================
+           非虚构类排版模板（科普 / 学术 / 商业 / 历史）
+
+           与 template_ebook.html（通用/小说向）的区别：
+             - 正文用衬线字体、行距更紧（1.6 vs 1.75），信息密度更高
+             - 段落首行缩进 2em、段间不留空行（中文书籍惯例）
+             - 章标题强制另起一页，居中，去装饰线
+             - 引文块去掉彩色背景与斜体（中文斜体可读性差）
+             - 图片去圆角阴影，图注居中排小字
+             - 参考文献用悬挂缩进（.bib 类）
+             - 扉页/献词居中排（.fm 类）
+           ============================================================ */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            /* 衬线优先：长篇非虚构在宋体下阅读体验更接近纸质书 */
+            font-family: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+                         "STSong", "SimSun", Georgia, "Times New Roman", serif;
+            line-height: 1.6;
+            color: #1a1a1a;
+            background-color: #ffffff;
+            /* 不要设 max-width，也不要用 margin:0 auto 居中：
+               Calibre 转 EPUB 时会把 margin:0 auto 改写成 margin:0 5pt，
+               于是正文被钉在左侧，在宽屏阅读器里右半边整片空白。
+               EPUB 应让正文铺满阅读器自身的栏宽，边距交给阅读器控制。 */
+            margin: 0;
+            padding: 0;
+            font-size: 1rem;
+        }
+
+        /* ── 标题 ────────────────────────────────────────────── */
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC",
+                         "Heiti SC", "Microsoft YaHei", -apple-system, sans-serif;
+            font-weight: 600;
+            color: #000000;
+            line-height: 1.35;
+            text-indent: 0;
+        }
+
+        /* 章标题：另起一页，居中，不使用装饰线 */
+        h1, h1.title {
+            font-size: 1.75rem;
+            text-align: center;
+            border: none;
+            border-bottom: none !important;
+            padding: 0;
+            margin: 0 0 2.5rem 0;
+            break-before: page;
+            page-break-before: always;
+            -webkit-column-break-before: page;
+        }
+
+        /* 全书第一个标题之前不产生空白页 */
+        body > h1:first-child,
+        #content > h1:first-child,
+        .content > h1:first-child {
+            break-before: auto;
+            page-break-before: auto;
+        }
+
+        /* 小节标题：左对齐，与正文拉开层次但不喧宾夺主 */
+        h2 {
+            font-size: 1.3rem;
+            margin: 2.2rem 0 1rem 0;
+            padding: 0;
+            border: none;
+            border-bottom: none;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        h3 {
+            font-size: 1.12rem;
+            color: #222222;
+            margin: 1.8rem 0 0.75rem 0;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        h4 {
+            font-size: 1rem;
+            color: #333333;
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        h5, h6 {
+            font-size: 0.95rem;
+            color: #444444;
+            margin: 1.2rem 0 0.5rem 0;
+        }
+
+        /* ── 正文段落 ────────────────────────────────────────── */
+
+        p {
+            margin: 0;
+            text-indent: 2em;
+            text-align: justify;
+            word-break: break-word;
+            orphans: 2;
+            widows: 2;
+        }
+
+        /* 不该缩进的情形：列表项、引文、图注、表格单元格 */
+        li p, blockquote p, figure p, figcaption, td p, th p {
+            text-indent: 0;
+        }
+
+        /* ── 链接 ────────────────────────────────────────────── */
+
+        a {
+            color: #1a4d8f;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* ── 图片与图注 ──────────────────────────────────────── */
+
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 1.75rem auto;
+            /* 电子书里给插图加圆角和投影会显得廉价，保持版面干净 */
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        figure {
+            margin: 1.75rem 0;
+            text-align: center;
+            text-indent: 0;
+        }
+
+        figcaption {
+            font-size: 0.85rem;
+            color: #5a5a5a;
+            text-align: center;
+            margin-top: 0.5rem;
+            line-height: 1.45;
+        }
+
+        /* ── 列表 ────────────────────────────────────────────── */
+
+        ul, ol {
+            margin: 1rem 0;
+            padding-left: 2em;
+        }
+
+        li {
+            margin-bottom: 0.35rem;
+            text-indent: 0;
+        }
+
+        ul ul, ol ol, ul ol, ol ul {
+            margin: 0.35rem 0;
+        }
+
+        /* ── 引文块（题词、受访者原话）───────────────────────── */
+
+        blockquote {
+            margin: 1.5rem 2em;
+            padding: 0;
+            border: none;
+            border-left: 3px solid #cccccc;
+            padding-left: 1.1em;
+            background: none;
+            color: #333333;
+            /* 中文没有真正的斜体，靠缩进与字号区分层级 */
+            font-style: normal;
+            font-size: 0.95rem;
+            line-height: 1.55;
+        }
+
+        blockquote p {
+            text-indent: 0;
+            margin-bottom: 0.6rem;
+        }
+
+        blockquote p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* ── 表格 ────────────────────────────────────────────── */
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            font-size: 0.9rem;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        th, td {
+            padding: 0.5rem 0.7rem;
+            text-align: left;
+            border: 1px solid #d8d8d8;
+            text-indent: 0;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-weight: 600;
+            color: #000000;
+        }
+
+        tr:hover {
+            background-color: transparent;
+        }
+
+        /* ── 代码（非虚构书里少见，保持朴素）────────────────── */
+
+        code {
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            background-color: #f5f5f5;
+            padding: 0.1rem 0.3rem;
+            border-radius: 2px;
+            font-size: 0.85em;
+        }
+
+        pre {
+            background-color: #f7f7f7;
+            border: 1px solid #e0e0e0;
+            padding: 1rem;
+            margin: 1.25rem 0;
+            overflow-x: auto;
+            font-size: 0.85rem;
+            line-height: 1.45;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            font-size: inherit;
+        }
+
+        /* ── 分隔线 ──────────────────────────────────────────── */
+
+        hr {
+            border: none;
+            border-top: 1px solid #d0d0d0;
+            margin: 2rem 0;
+        }
+
+        .page-separator {
+            border-top: 1px solid #d0d0d0;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .page-separator::after {
+            content: "◆";
+            background-color: #ffffff;
+            color: #999999;
+            padding: 0 0.8rem;
+            position: relative;
+            top: -0.7rem;
+            font-size: 0.8rem;
+        }
+
+        /* ── 强调 ────────────────────────────────────────────── */
+
+        strong, b {
+            font-weight: 700;
+            color: #000000;
+        }
+
+        em, i {
+            font-style: italic;
+            color: #222222;
+        }
+
+        /* Calibre 保留的原书类名。不同书的命名不一样：有的用 .italic，有的用 .ital。
+           源 markdown 用哪个，Pandoc 就原样输出哪个，所以两类都必须映射，
+           否则书名、强调、首字下沉会整片丢样式。 */
+        .italic, .ital, .charoverride, .charoverride1, .charoverride2 {
+            font-style: italic;
+            color: #222222;
+        }
+
+        .bold, .bold1, .strong, .nor {
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .underline {
+            text-decoration: underline;
+        }
+
+        .small {
+            font-size: 0.8em;
+            line-height: 1.3;
+        }
+
+        .san {
+            font-family: "PingFang SC", "Source Han Sans SC", "Noto Sans CJK SC",
+                         "Heiti SC", sans-serif;
+        }
+
+        .spl {
+            font-style: normal;
+        }
+
+        /* 首字下沉在中文里没有对应排版，按普通文本处理，避免首字母被孤立 */
+        .drop-cap {
+            font-style: normal;
+            font-weight: inherit;
+            font-size: inherit;
+            float: none;
+        }
+
+        sup {
+            font-size: 0.7em;
+            line-height: 0;
+            vertical-align: super;
+        }
+
+        /* ── 非虚构专用类（由构建后的后处理注入）────────────── */
+
+        /* 参考文献条目：悬挂缩进，第二行起与作者名对齐 */
+        p.bib {
+            text-indent: -1.6em;
+            padding-left: 1.6em;
+            margin: 0 0 0.7rem 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            text-align: left;
+            word-break: break-word;
+        }
+
+        /* 列表形式的参考文献 / 尾注：同样用悬挂缩进（书籍惯例）。
+           Pandoc 常把有序参考文献输出成 <ol><li>，只给 p 写规则是无效的。 */
+        li.bib, li.note {
+            text-indent: -1.5em;
+            padding-left: 1.5em;
+            margin: 0 0 0.55rem 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            text-align: left;
+            word-break: break-word;
+        }
+
+        li.note {
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        /* 参考文献里的分节标签（INTRODUCTION / CHAPTER 1 …） */
+        p.bib-section {
+            text-indent: 0;
+            padding-left: 0;
+            margin: 1.6rem 0 0.8rem 0;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* 扉页 / 献词：居中，不缩进 */
+        p.fm, p.fm.tp {
+            text-indent: 0;
+            text-align: center;
+            margin: 1.2rem 0;
+        }
+
+        p.fm.epi {
+            text-indent: 0;
+            text-align: center;
+            font-style: italic;
+            margin: 2.5rem 1.5em;
+        }
+
+        /* 版权页等信息性文字：不缩进，小字 */
+        p.copy {
+            text-indent: 0;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #444444;
+            margin: 0.35rem 0;
+            text-align: left;
+        }
+
+        /* ── 响应式 ──────────────────────────────────────────── */
+
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+                font-size: 0.95rem;
+            }
+
+            h1, h1.title {
+                font-size: 1.45rem;
+            }
+
+            h2 {
+                font-size: 1.15rem;
+            }
+
+            h3 {
+                font-size: 1.02rem;
+            }
+
+            table {
+                font-size: 0.82rem;
+            }
+
+            th, td {
+                padding: 0.4rem 0.5rem;
+            }
+
+            pre {
+                padding: 0.75rem;
+            }
+
+            blockquote {
+                margin: 1.2rem 1em;
+            }
+        }
+
+        /* 电子墨水屏：去掉一切可能反色的装饰 */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #ffffff;
+                color: #1a1a1a;
+            }
+
+            h1, h2, h3, h4, h5, h6 {
+                color: #000000;
+            }
+        }
+
+        /* 打印：章标题另起一页 */
+        @media print {
+            h1, h1.title {
+                break-before: page;
+                page-break-before: always;
+            }
+
+            body > h1:first-child {
+                break-before: auto;
+                page-break-before: auto;
+            }
+
+            img {
+                max-width: 100%;
+            }
+
+            blockquote, pre {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    $body$
+</body>
+</html>
